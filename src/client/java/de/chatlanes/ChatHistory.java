@@ -59,6 +59,7 @@ public final class ChatHistory {
 	 * Serverwechsel dieselbe Verbindung, Minecraft baut aber eine neue Spielsitzung auf (JOIN feuert erneut).
 	 */
 	private java.lang.ref.WeakReference<net.minecraft.network.Connection> restoredConnection = new java.lang.ref.WeakReference<>(null);
+	/** Anzahl Zeilen in der aktuellen Datei – wird nur im Hintergrund-Thread {@link #io} benutzt. */
 	private int linesInFile;
 
 	private ChatHistory() {
@@ -95,8 +96,7 @@ public final class ChatHistory {
 		String text = json.toString();
 		this.io.submit(() -> {
 			try {
-				Files.createDirectories(path.getParent());
-				Files.writeString(path, text, StandardCharsets.UTF_8);
+				de.chatlanes.config.SafeFiles.writeString(path, text);
 			} catch (IOException e) {
 				LOGGER.warn("Konnte geschlossene Msg-Tabs nicht speichern: {}", e.getMessage());
 			}
@@ -146,11 +146,16 @@ public final class ChatHistory {
 		}
 		this.restoredThisSession = true;
 		this.restoredConnection = new java.lang.ref.WeakReference<>(network);
+		// Noch ausstehende Schreibvorgänge (z. B. vom letzten Besuch) abwarten, damit nichts fehlt.
+		this.awaitIo();
 		// Direkt lesen (die Datei ist auf maxHistory Zeilen begrenzt), damit der alte Verlauf VOR den neuen Nachrichten steht.
-		List<String> lines = readLastLines(this.file, ChatLanes.get().config().maxHistory);
-		this.linesInFile = lines.size();
+		Path path = this.file;
+		int limit = ChatLanes.get().config().maxHistory;
+		List<String> lines = readLastLines(path, limit);
+		// Kürzen passiert im Hintergrund-Thread – dort laufen auch alle anderen Schreibzugriffe.
+		this.io.submit(() -> this.linesInFile = trimToLimit(path, limit));
 		if (!lines.isEmpty()) {
-			this.restore(minecraft, this.file, lines);
+			this.restore(minecraft, path, lines);
 		}
 	}
 
@@ -164,21 +169,47 @@ public final class ChatHistory {
 		this.ops = null;
 	}
 
+	/** Wartet kurz, bis der Hintergrund-Thread alles Ausstehende geschrieben hat. */
+	private void awaitIo() {
+		try {
+			this.io.submit(() -> {
+			}).get(2, java.util.concurrent.TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+			LOGGER.debug("Warten auf den Chatverlauf-Thread abgebrochen", e);
+		}
+	}
+
 	private static List<String> readLastLines(Path path, int limit) {
 		if (!Files.exists(path)) {
 			return List.of();
 		}
 		try {
 			List<String> all = Files.readAllLines(path, StandardCharsets.UTF_8);
-			List<String> last = new ArrayList<>(all.subList(Math.max(0, all.size() - limit), all.size()));
-			if (all.size() > limit) {
-				// Datei auf das Limit kürzen, damit sie nicht endlos wächst.
-				Files.write(path, last, StandardCharsets.UTF_8);
-			}
-			return last;
+			return new ArrayList<>(all.subList(Math.max(0, all.size() - limit), all.size()));
 		} catch (IOException | UncheckedIOException e) {
 			LOGGER.warn("Konnte gespeicherten Chatverlauf {} nicht lesen", path, e);
 			return List.of();
+		}
+	}
+
+	/** Datei auf die letzten limit Zeilen kürzen (nur im Hintergrund-Thread aufrufen). @return Zeilen danach */
+	private static int trimToLimit(Path path, int limit) {
+		if (!Files.exists(path)) {
+			return 0;
+		}
+		try {
+			List<String> all = Files.readAllLines(path, StandardCharsets.UTF_8);
+			if (all.size() <= limit) {
+				return all.size();
+			}
+			List<String> last = all.subList(all.size() - limit, all.size());
+			de.chatlanes.config.SafeFiles.writeString(path, String.join("\n", last) + "\n");
+			return last.size();
+		} catch (IOException | UncheckedIOException e) {
+			LOGGER.warn("Konnte gespeicherten Chatverlauf {} nicht kürzen", path, e);
+			return 0;
 		}
 	}
 
@@ -243,7 +274,7 @@ public final class ChatHistory {
 				Files.writeString(path, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 				// Gelegentlich auf das Limit kürzen.
 				if (++this.linesInFile > limit * 2) {
-					this.linesInFile = readLastLines(path, limit).size();
+					this.linesInFile = trimToLimit(path, limit);
 				}
 			} catch (IOException e) {
 				LOGGER.warn("Konnte Chatverlauf nicht speichern: {}", e.getMessage());
@@ -253,7 +284,21 @@ public final class ChatHistory {
 
 	/** Löscht alle gespeicherten Verläufe. @return Anzahl gelöschter Dateien */
 	public int deleteAll() {
+		// Im Hintergrund-Thread löschen, damit kein gerade laufender Schreibvorgang die Datei wieder anlegt.
+		try {
+			return this.io.submit(this::deleteAllNow).get(5, java.util.concurrent.TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return 0;
+		} catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+			LOGGER.warn("Konnte gespeicherte Chatverläufe nicht löschen", e);
+			return 0;
+		}
+	}
+
+	private int deleteAllNow() {
 		Path dir = directory();
+		this.linesInFile = 0;
 		if (!Files.isDirectory(dir)) {
 			return 0;
 		}
@@ -268,7 +313,6 @@ public final class ChatHistory {
 		} catch (IOException e) {
 			LOGGER.warn("Konnte gespeicherte Chatverläufe nicht löschen", e);
 		}
-		this.linesInFile = 0;
 		return deleted;
 	}
 

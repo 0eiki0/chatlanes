@@ -2,10 +2,8 @@ package de.chatlanes.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -429,9 +427,14 @@ public class ChatLanesConfig {
 		if (this.maxHistory > 20000) this.maxHistory = 20000;
 		if (this.tabs == null) this.tabs = new ArrayList<>();
 		this.tabs.removeIf(tab -> tab == null);
+		java.util.Set<String> names = new java.util.HashSet<>();
 		for (TabConfig tab : this.tabs) {
 			if (tab.name == null || tab.name.isBlank()) tab.name = "Tab";
+			// Tabs werden über ihren Namen gefunden (Fenster, Standard-Tab, Ungelesen) → Namen eindeutig machen
+			tab.name = uniqueName(tab.name, names);
+			names.add(tab.name);
 			if (tab.type == null) tab.type = TabConfig.Type.CHANNEL;
+			if (tab.pattern == null) tab.pattern = "";
 			// Ältere Configs (Version 1.0.x) kannten nur reguläre Ausdrücke.
 			// Die Standard-Regex von 1.0.x ("^(?:\\[[^\\]]+\\] )?\\[G\\] ") wird zur einfachen Kennung "[G]".
 			java.util.regex.Matcher legacy = LEGACY_DEFAULT.matcher(tab.pattern);
@@ -456,11 +459,23 @@ public class ChatLanesConfig {
 					default -> "";
 				};
 			}
-			if (tab.pattern == null) tab.pattern = "";
 			if (tab.sendPrefix == null) tab.sendPrefix = "";
 			if (tab.windowLayout != null) tab.windowLayout.clamp();
 		}
 		return this;
+	}
+
+	/** "Global" → "Global 2", "Global 3" …, falls der Name schon vergeben ist. */
+	public static String uniqueName(String name, java.util.Collection<String> taken) {
+		if (!taken.contains(name)) {
+			return name;
+		}
+		for (int i = 2; ; i++) {
+			String candidate = name + " " + i;
+			if (!taken.contains(candidate)) {
+				return candidate;
+			}
+		}
 	}
 
 	private static Path file() {
@@ -479,8 +494,9 @@ public class ChatLanesConfig {
 				if (config != null) {
 					return config.sanitize();
 				}
-			} catch (IOException | JsonParseException e) {
+			} catch (IOException | RuntimeException e) {
 				LOGGER.error("Konnte {} nicht lesen, verwende Standardwerte", path, e);
+				backupBroken(path);
 				return createDefault();
 			}
 		}
@@ -500,12 +516,18 @@ public class ChatLanesConfig {
 
 	public void save(Path path) {
 		try {
-			Files.createDirectories(path.getParent());
-			try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-				GSON.toJson(this, writer);
-			}
+			SafeFiles.writeString(path, GSON.toJson(this));
 		} catch (IOException e) {
 			LOGGER.error("Konnte {} nicht speichern", path, e);
+		}
+	}
+
+	/** Unlesbare Datei als "….broken" aufheben, damit sie beim nächsten Speichern nicht verloren geht. */
+	private static void backupBroken(Path path) {
+		try {
+			Files.copy(path, path.resolveSibling(path.getFileName() + ".broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException e) {
+			LOGGER.warn("Konnte Sicherung von {} nicht anlegen", path, e);
 		}
 	}
 }
