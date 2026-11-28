@@ -68,6 +68,11 @@ public final class ChatLanes {
 	 */
 	private final Map<String, Long> closedPrivateTabs = new java.util.HashMap<>();
 	private @Nullable Pattern pmPattern;
+	/** Ausgeblendete Server-Antworten auf den Kanalwechsel (einmal pro Konfiguration kompiliert). */
+	private @Nullable Pattern hidePattern;
+	/** Format der Uhrzeit (einmal pro Konfiguration erstellt). */
+	private java.time.format.DateTimeFormatter timestampFormatter =
+		java.time.format.DateTimeFormatter.ofPattern(ChatLanesConfig.TimestampFormat.BRACKET_HM.pattern);
 	private List<String> pmGroups = List.of();
 	private @Nullable ChatTab active;
 	/** Schwache Identitäts-Map: Nachrichten, die aus dem Chat fliegen, werden automatisch vergessen. */
@@ -139,6 +144,8 @@ public final class ChatLanes {
 		}
 
 		this.pmPattern = newConfig.pmTabs ? compile(newConfig.pmPattern) : null;
+		this.hidePattern = compile(newConfig.hideSwitchConfirmation);
+		this.timestampFormatter = java.time.format.DateTimeFormatter.ofPattern(newConfig.timestampFormat.pattern);
 		List<String> groups = new ArrayList<>();
 		if (this.pmPattern != null) {
 			this.pmPattern.namedGroups().entrySet().stream()
@@ -196,8 +203,6 @@ public final class ChatLanes {
 	private @Nullable String peekReturnTab;
 	private long peekUntil;
 	private boolean pendingRefresh;
-	/** Nachrichten, die im Tab ankamen, in den zurückgesprungen wird – während die Ansicht im System-Tab war. */
-	private final List<GuiMessage> missedDuringPeek = new ArrayList<>();
 	/** Pro Tab: Nachrichten, die ankamen, während der Tab nicht ausgewählt war (für das Einblenden beim Zurückspringen). */
 	private final Map<String, List<GuiMessage>> unseen = new java.util.HashMap<>();
 
@@ -412,7 +417,6 @@ public final class ChatLanes {
 		}
 		String name = this.peekReturnTab;
 		this.peekReturnTab = null;
-		this.missedDuringPeek.clear();
 		ChatTab target = null;
 		for (ChatTab tab : this.tabs()) {
 			if (tab.name().equals(name)) {
@@ -631,7 +635,6 @@ public final class ChatLanes {
 		// nach Ablauf der Zeit geht es trotzdem zurück. Nur wer den Ziel-Tab selbst wählt, beendet es.
 		if (this.peekReturnTab != null && tab.name().equals(this.peekReturnTab)) {
 			this.peekReturnTab = null;
-			this.missedDuringPeek.clear();
 		}
 		this.lastActivity = System.currentTimeMillis();
 		tab.clearUnread();
@@ -713,13 +716,12 @@ public final class ChatLanes {
 		if (!this.enabled) {
 			return false;
 		}
-		String regex = this.config.hideSwitchConfirmation;
-		if (regex == null || regex.isBlank() || System.currentTimeMillis() - this.lastSwitchTime > 3000L) {
+		Pattern pattern = this.hidePattern;
+		if (pattern == null || System.currentTimeMillis() - this.lastSwitchTime > 3000L) {
 			return false;
 		}
-		Pattern pattern = compile(regex);
 		String text = ChatFormatting.stripFormatting(message.getString());
-		return pattern != null && text != null && pattern.matcher(text).find();
+		return text != null && pattern.matcher(text).find();
 	}
 
 	/** Vom gespeicherten Verlauf gesetzt: zu welchem Tab die gerade geladene Befehl-Ausgabe gehört. */
@@ -914,14 +916,6 @@ public final class ChatLanes {
 		}
 		ChatHistory.get().onMessage(message, this.captured.get(message));
 		this.maybePeek(c);
-		if (this.peekReturnTab != null) {
-			for (ChatTab tab : this.tabs()) {
-				if (tab.name().equals(this.peekReturnTab) && tab != this.active && belongsTo(c, tab)) {
-					this.missedDuringPeek.add(message);
-					break;
-				}
-			}
-		}
 		for (ChatTab tab : this.tabs()) {
 			// Fenster sind immer sichtbar – dort gibt es nichts Ungelesenes
 			if (tab != this.active && !tab.isWindow() && belongsTo(c, tab)) {
@@ -1089,8 +1083,7 @@ public final class ChatLanes {
 			return null;
 		}
 		long time = this.receivedAt.getOrDefault(message, System.currentTimeMillis());
-		String text = java.time.format.DateTimeFormatter.ofPattern(this.config.timestampFormat.pattern)
-			.format(java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault()));
+		String text = this.timestampFormatter.format(java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault()));
 		return net.minecraft.network.chat.Component.literal(text + " ").withStyle(ChatFormatting.GRAY);
 	}
 

@@ -95,7 +95,7 @@ class ExtraRulesScreen extends BaseSettingsScreen {
 			int rowY = this.rowsTop + (i - start) * ROW;
 			int index = i;
 
-			this.addRenderableWidget(CycleButton.<TabConfig.Match>builder(v -> t("match." + v.name().toLowerCase()), rule.match)
+			this.addRenderableWidget(CycleButton.<TabConfig.Match>builder(v -> t("match." + v.name().toLowerCase(java.util.Locale.ROOT)), rule.match)
 				.withValues(TabConfig.Match.values())
 				.displayOnlyValue()
 				.create(this.left, rowY, matchWidth, 20, t("match"), (b, v) -> {
@@ -110,8 +110,8 @@ class ExtraRulesScreen extends BaseSettingsScreen {
 			value.setMaxLength(1024);
 			value.setValue(rule.pattern);
 			value.moveCursorToStart(false);
-			value.setHint(t("edit.value." + rule.match.name().toLowerCase() + ".hint"));
-			value.setTooltip(Tooltip.create(t("edit.value." + rule.match.name().toLowerCase() + ".tooltip")));
+			value.setHint(t("edit.value." + rule.match.name().toLowerCase(java.util.Locale.ROOT) + ".hint"));
+			value.setTooltip(Tooltip.create(t("edit.value." + rule.match.name().toLowerCase(java.util.Locale.ROOT) + ".tooltip")));
 			value.setTextColor(isValid(rule) ? 0xFFE0E0E0 : ERROR_COLOR);
 			value.setResponder(v -> {
 				rule.pattern = v;

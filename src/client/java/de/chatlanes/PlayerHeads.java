@@ -31,6 +31,10 @@ public final class PlayerHeads {
 	/** Namen, die in dieser Sitzung online waren – damit auch gespeicherte Nachrichten Köpfe bekommen. */
 	private static final Set<String> SEEN = ConcurrentHashMap.newKeySet();
 	private static final Map<String, Component> CACHE = new HashMap<>();
+	/** Suchmuster pro Spielername (wird für jede Nachricht gebraucht, aber nur einmal kompiliert). */
+	private static final Map<String, Pattern> NAME_PATTERNS = new HashMap<>();
+	/** Zeitpunkt, zu dem SEEN zuletzt aus der Spielerliste ergänzt wurde. */
+	private static long seenRefreshed;
 
 	private PlayerHeads() {
 	}
@@ -55,11 +59,15 @@ public final class PlayerHeads {
 	}
 
 	private static boolean isKnownPlayer(String name) {
-		ClientPacketListener connection = Minecraft.getInstance().getConnection();
-		if (connection != null) {
-			for (PlayerInfo info : connection.getOnlinePlayers()) {
-				String online = info.getProfile().name();
-				SEEN.add(online.toLowerCase(Locale.ROOT));
+		// Spielerliste höchstens einmal pro Sekunde durchgehen – nicht für jeden Namen in jeder Nachricht
+		long now = System.currentTimeMillis();
+		if (now - seenRefreshed >= 1000L) {
+			seenRefreshed = now;
+			ClientPacketListener connection = Minecraft.getInstance().getConnection();
+			if (connection != null) {
+				for (PlayerInfo info : connection.getOnlinePlayers()) {
+					SEEN.add(info.getProfile().name().toLowerCase(Locale.ROOT));
+				}
 			}
 		}
 		return SEEN.contains(name.toLowerCase(Locale.ROOT));
@@ -68,6 +76,8 @@ public final class PlayerHeads {
 	/** Profil-Cache leeren (z. B. nach Serverwechsel, damit Skins neu geladen werden). */
 	public static void clearCache() {
 		CACHE.clear();
+		NAME_PATTERNS.clear();
+		seenRefreshed = 0L;
 	}
 
 	/**
@@ -89,7 +99,8 @@ public final class PlayerHeads {
 		int index = -1;
 		String name = null;
 		if (knownPlayer != null) {
-			Matcher m = Pattern.compile("(?<![A-Za-z0-9_])" + Pattern.quote(knownPlayer) + "(?![A-Za-z0-9_])", Pattern.CASE_INSENSITIVE)
+			Matcher m = NAME_PATTERNS.computeIfAbsent(knownPlayer.toLowerCase(Locale.ROOT), k ->
+				Pattern.compile("(?<![A-Za-z0-9_])" + Pattern.quote(k) + "(?![A-Za-z0-9_])", Pattern.CASE_INSENSITIVE))
 				.matcher(plain);
 			if (m.find()) {
 				index = m.start();

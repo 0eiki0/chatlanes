@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import de.chatlanes.config.ChatLanesConfig;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -86,10 +85,7 @@ public final class ServerProfiles {
 	public static void saveList() {
 		Path path = listFile();
 		try {
-			Files.createDirectories(path.getParent());
-			try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-				GSON.toJson(list(), writer);
-			}
+			de.chatlanes.config.SafeFiles.writeString(path, GSON.toJson(list()));
 		} catch (IOException e) {
 			LOGGER.error("Konnte {} nicht speichern", path, e);
 		}
@@ -122,19 +118,20 @@ public final class ServerProfiles {
 
 	/** Lädt ein Profil (Server-Profile übernehmen Sprache/Update-Prüfung aus dem Standard-Profil). */
 	public static ChatLanesConfig load(@Nullable String key) {
+		if (key == null) {
+			return ChatLanesConfig.load(profileFile(null));
+		}
+		ChatLanesConfig standard = ChatLanesConfig.load(profileFile(null));
 		ChatLanesConfig config;
-		if (key != null && !Files.exists(profileFile(key))) {
+		if (!Files.exists(profileFile(key))) {
 			// Neues Server-Profil: Kopie des Standard-Profils
-			config = ChatLanesConfig.load(profileFile(null)).copy();
+			config = standard.copy();
 			config.save(profileFile(key));
 		} else {
 			config = ChatLanesConfig.load(profileFile(key));
 		}
-		if (key != null) {
-			ChatLanesConfig standard = ChatLanesConfig.load(profileFile(null));
-			config.language = standard.language;
-			config.updateCheck = standard.updateCheck;
-		}
+		config.language = standard.language;
+		config.updateCheck = standard.updateCheck;
 		return config;
 	}
 

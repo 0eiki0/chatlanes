@@ -274,11 +274,28 @@ public class FilterScreen extends BaseSettingsScreen {
 		}
 	}
 
+	/** Zuletzt gebauter Ausdruck – wird pro Frame mehrfach gebraucht, aber nur bei Änderungen neu gebaut. */
+	private String patternKey = "";
+	private @Nullable Pattern cachedPattern;
+
 	private @Nullable Pattern pattern() {
+		String key = this.match + "\u0000" + this.value;
+		if (!key.equals(this.patternKey)) {
+			this.patternKey = key;
+			this.cachedPattern = this.buildPattern();
+		}
+		return this.cachedPattern;
+	}
+
+	private @Nullable Pattern buildPattern() {
 		if (this.value.isBlank()) {
 			return null;
 		}
 		try {
+			if (this.match == TabConfig.Match.REGEX) {
+				// Direkt kompilieren: ChatLanes.compile würde jeden Tippfehler ins Log schreiben
+				return Pattern.compile(this.value);
+			}
 			return ChatTab.buildPattern(this.match, this.value);
 		} catch (PatternSyntaxException e) {
 			return null;

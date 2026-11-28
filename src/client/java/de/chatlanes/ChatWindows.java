@@ -1,6 +1,5 @@
 package de.chatlanes;
 
-import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import de.chatlanes.config.ChatLanesConfig.WindowLayout;
 import de.chatlanes.config.TabColor;
@@ -165,17 +164,27 @@ public final class ChatWindows {
 		}
 	}
 
+	/** Neue Nachricht oben (vorne) einfügen. */
 	private static int addLines(Window window, GuiMessage message, Font font, int width) {
+		List<GuiMessage.Line> lines = splitLines(message, font, width);
+		// Neueste zuerst: die letzte Zeile der Nachricht steht ganz vorne
+		window.lines.addAll(0, lines.reversed());
+		return lines.size();
+	}
+
+	/** Zeilen einer Nachricht in Lesereihenfolge (erste Zeile zuerst). */
+	private static List<GuiMessage.Line> splitLines(GuiMessage message, Font font, int width) {
 		net.minecraft.network.chat.Component display = ChatLanes.get().displayContent(message);
 		GuiMessage decorated = display == message.content()
 			? message
 			: new GuiMessage(message.addedTime(), display, message.signature(), message.source(), message.tag());
 		List<FormattedCharSequence> split = decorated.splitLines(font, width);
+		List<GuiMessage.Line> lines = new ArrayList<>(split.size());
 		for (int i = 0; i < split.size(); i++) {
 			// Elternnachricht bleibt das Original – für Suche, Hervorheben und "Filter erstellen"
-			window.lines.addFirst(new GuiMessage.Line(message, split.get(i), i == split.size() - 1));
+			lines.add(new GuiMessage.Line(message, split.get(i), i == split.size() - 1));
 		}
-		return split.size();
+		return lines;
 	}
 
 	private static void trim(Window window) {
@@ -189,9 +198,14 @@ public final class ChatWindows {
 		window.builtWidth = width;
 		window.dirty = false;
 		List<GuiMessage> all = ((ChatComponentAccessor) Minecraft.getInstance().gui.hud.getChat()).chatlanes$getAllMessages();
-		for (GuiMessage message : Lists.reverse(List.copyOf(all))) {
+		// allMessages ist schon "neueste zuerst" → Zeilen jeder Nachricht rückwärts hinten anhängen (kein teures Einfügen vorne).
+		// Sobald MAX_LINES erreicht sind, werden ältere Nachrichten gar nicht mehr umgebrochen.
+		for (GuiMessage message : List.copyOf(all)) {
+			if (window.lines.size() >= MAX_LINES) {
+				break;
+			}
 			if (ChatLanes.get().belongsToWindow(message, window.tab)) {
-				addLines(window, message, font, width);
+				window.lines.addAll(splitLines(message, font, width).reversed());
 			}
 		}
 		trim(window);
