@@ -18,6 +18,8 @@ public class ChatLanesClient implements ClientModInitializer {
 
 	/** Wird im nächsten Tick geöffnet (nötig, weil der Chat nach einem Befehl erst noch geschlossen wird). */
 	private static boolean openSettingsNextTick;
+	/** Zählt die Server-Betritte – ein verspätetes "Verbindung getrennt" darf ein neueres Profil nicht überschreiben. */
+	private static volatile int joinCount;
 
 	@Override
 	public void onInitializeClient() {
@@ -44,6 +46,7 @@ public class ChatLanesClient implements ClientModInitializer {
 
 		// Gespeicherten Verlauf beim Betreten eines Servers wiederherstellen
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> {
+			joinCount++;
 			// Erst das Profil des Servers laden (neue Server bekommen eins), dann alles Weitere
 			ServerProfiles.onJoin(minecraft);
 			PlayerHeads.clearCache();
@@ -53,7 +56,13 @@ public class ChatLanesClient implements ClientModInitializer {
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((connection, minecraft) -> {
 			ChatHistory.get().onDisconnect();
-			minecraft.execute(ServerProfiles::onDisconnect);
+			int joinsAtDisconnect = joinCount;
+			minecraft.execute(() -> {
+				// Inzwischen schon auf dem nächsten Server (z. B. /transfer)? Dann dessen Profil behalten.
+				if (joinCount == joinsAtDisconnect) {
+					ServerProfiles.onDisconnect();
+				}
+			});
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {

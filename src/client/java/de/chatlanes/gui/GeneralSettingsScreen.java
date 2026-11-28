@@ -26,7 +26,7 @@ class GeneralSettingsScreen extends BaseSettingsScreen {
 
 		// Sprache – Beschriftung absichtlich zweisprachig, damit man sie in jeder Sprache findet.
 		CycleButton<ChatLanesConfig.Language> language = CycleButton.<ChatLanesConfig.Language>builder(
-				l -> t("language." + l.name().toLowerCase()), this.working.language)
+				l -> t("language." + l.name().toLowerCase(java.util.Locale.ROOT)), this.working.language)
 			.withValues(ChatLanesConfig.Language.values())
 			.create(this.left, y, w, 20, Component.literal("Sprache / Language"), (b, v) -> {
 				this.working.language = v;
@@ -51,7 +51,7 @@ class GeneralSettingsScreen extends BaseSettingsScreen {
 		y += ROW;
 
 		CycleButton<ChatLanesConfig.ClosedChatMode> closed = CycleButton.<ChatLanesConfig.ClosedChatMode>builder(
-				m -> t("closed." + m.name().toLowerCase()), this.working.showWhenClosed)
+				m -> t("closed." + m.name().toLowerCase(java.util.Locale.ROOT)), this.working.showWhenClosed)
 			.withValues(ChatLanesConfig.ClosedChatMode.values())
 			.create(this.left, y, w, 20, t("closed"), (b, v) -> this.working.showWhenClosed = v);
 		closed.setTooltip(Tooltip.create(t("closed.tooltip")));

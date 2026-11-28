@@ -61,7 +61,7 @@ class TabLayoutScreen extends BaseSettingsScreen {
 			Position row = zone == 0 ? Position.TOP : Position.BOTTOM;
 			int bw = 170;
 			var mode = net.minecraft.client.gui.components.CycleButton.<ChatLanesConfig.ClosedChatMode>builder(
-					m -> t("closed." + m.name().toLowerCase()), this.working.closedModeFor(row))
+					m -> t("closed." + m.name().toLowerCase(java.util.Locale.ROOT)), this.working.closedModeFor(row))
 				.withValues(ChatLanesConfig.ClosedChatMode.values())
 				.displayOnlyValue()
 				.create(this.left + this.contentWidth - bw, this.zoneTop[zone] - 20, bw, 18, t("closed"), (b, v) -> {

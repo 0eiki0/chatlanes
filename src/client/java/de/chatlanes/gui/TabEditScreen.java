@@ -45,6 +45,12 @@ class TabEditScreen extends BaseSettingsScreen {
 
 		EditBox name = this.textRow(y, t("edit.name"), this.edited.name, null, null, v -> this.edited.name = v);
 		name.setMaxLength(24);
+		// Name schon vergeben → rot (beim Speichern wird eine Nummer angehängt)
+		name.setResponder(v -> {
+			this.edited.name = v;
+			name.setTextColor(this.nameTaken(v.strip()) ? ERROR_COLOR : 0xFFE0E0E0);
+		});
+		name.setTextColor(this.nameTaken(this.edited.name.strip()) ? ERROR_COLOR : 0xFFE0E0E0);
 		// Name-Feld halbieren, rechts daneben die Uhrzeit-Einstellung des Tabs.
 		int fieldWidth = this.contentWidth - this.labelWidth;
 		name.setWidth(fieldWidth / 2 - 2);
@@ -55,7 +61,7 @@ class TabEditScreen extends BaseSettingsScreen {
 		this.addRenderableWidget(timestamps);
 		y += ROW;
 
-		CycleButton<TabConfig.Type> type = CycleButton.<TabConfig.Type>builder(v -> t("type." + v.name().toLowerCase()), this.edited.type)
+		CycleButton<TabConfig.Type> type = CycleButton.<TabConfig.Type>builder(v -> t("type." + v.name().toLowerCase(java.util.Locale.ROOT)), this.edited.type)
 			.withValues(TabConfig.Type.values())
 			.create(this.left, y, half, 20, t("type"), (b, v) -> {
 				this.edited.type = v;
@@ -64,7 +70,7 @@ class TabEditScreen extends BaseSettingsScreen {
 		type.setTooltip(Tooltip.create(t("type.tooltip")));
 		this.addRenderableWidget(type);
 
-		CycleButton<TabConfig.Match> match = CycleButton.<TabConfig.Match>builder(v -> t("match." + v.name().toLowerCase()), this.edited.match)
+		CycleButton<TabConfig.Match> match = CycleButton.<TabConfig.Match>builder(v -> t("match." + v.name().toLowerCase(java.util.Locale.ROOT)), this.edited.match)
 			.withValues(TabConfig.Match.MAIN)
 			.create(this.rightHalfX(), y, half, 20, t("match"), (b, v) -> {
 				this.edited.match = v;
@@ -76,7 +82,7 @@ class TabEditScreen extends BaseSettingsScreen {
 		y += ROW;
 
 		if (channel) {
-			String key = "edit.value." + this.edited.match.name().toLowerCase();
+			String key = "edit.value." + this.edited.match.name().toLowerCase(java.util.Locale.ROOT);
 			EditBox value = this.textRow(y, t(key), this.edited.pattern, t(key + ".hint"), t(key + ".tooltip"), v -> this.edited.pattern = v);
 			value.setResponder(v -> {
 				this.edited.pattern = v;
@@ -193,9 +199,29 @@ class TabEditScreen extends BaseSettingsScreen {
 		}
 	}
 
+	/** Trägt schon ein anderer Tab diesen Namen? (Tabs werden über ihren Namen gefunden) */
+	private boolean nameTaken(String name) {
+		for (TabConfig other : this.main.working.tabs) {
+			if (other != this.original && other.name.equals(name)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void confirm() {
 		if (this.edited.name == null || this.edited.name.isBlank()) {
 			this.edited.name = "Tab";
+		}
+		this.edited.name = this.edited.name.strip();
+		if (this.nameTaken(this.edited.name)) {
+			java.util.List<String> taken = new java.util.ArrayList<>();
+			for (TabConfig other : this.main.working.tabs) {
+				if (other != this.original) {
+					taken.add(other.name);
+				}
+			}
+			this.edited.name = de.chatlanes.config.ChatLanesConfig.uniqueName(this.edited.name, taken);
 		}
 		if (this.isNew) {
 			this.main.addTab(this.edited);
