@@ -3,13 +3,13 @@
 🇩🇪 [Deutsche Version](Installation)
 
 ## Requirements
-- **Minecraft 26.3** (Java Edition)
+- **Minecraft 26.4** (Java Edition)
 - **[Fabric Loader](https://fabricmc.net/use/) 0.20 or newer**
 - **[Fabric API](https://modrinth.com/mod/fabric-api)**
 - optional: **[Mod Menu](https://modrinth.com/mod/modmenu)** to open the settings from the mod list too
 
 ## Steps
-1. Install Fabric Loader for Minecraft 26.3.
+1. Install Fabric Loader for Minecraft 26.4.
 2. Download the latest `chatlanes-<version>.jar` from the [releases page](https://github.com/0eiki0/chatlanes/releases).
 3. Put it into your `mods` folder together with Fabric API.
 4. Start Minecraft with the Fabric profile.

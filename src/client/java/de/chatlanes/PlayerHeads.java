@@ -90,7 +90,7 @@ public final class PlayerHeads {
 		}
 		List<Part> parts = new ArrayList<>();
 		StringBuilder plain = new StringBuilder();
-		content.visit((style, text) -> {
+		content.visitUnbounded((style, text) -> {
 			parts.add(new Part(text, style));
 			plain.append(text);
 			return Optional.empty();

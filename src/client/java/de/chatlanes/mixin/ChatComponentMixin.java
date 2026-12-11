@@ -125,12 +125,14 @@ public abstract class ChatComponentMixin {
 	}
 
 	@Inject(
-		method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
+		method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
 		at = @At("TAIL")
 	)
 	private void chatlanes$renderTabs(
-		GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX, int mouseY, ChatComponent.DisplayMode displayMode, boolean changeCursor, CallbackInfo ci
+		GuiGraphicsExtractor graphics, Font font, int ticks, ChatComponent.DisplayMode displayMode, boolean changeCursor, CallbackInfo ci
 	) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		TabBar.render(graphics, font, displayMode.foreground, mouseX, mouseY);
 		// Eigene Fenster zuletzt, damit sie über dem Chat (und dessen Hintergrund) liegen
 		de.chatlanes.ChatWindows.get().render(graphics, font, displayMode.foreground, mouseX, mouseY);

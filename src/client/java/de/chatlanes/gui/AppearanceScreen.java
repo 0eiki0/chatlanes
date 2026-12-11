@@ -115,8 +115,8 @@ class AppearanceScreen extends BaseSettingsScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		// Vorschau des Hintergrunds
 		if (this.previewY + 14 < this.height - 30) {
 			float opacity = this.minecraft.options.textBackgroundOpacity().get().floatValue();

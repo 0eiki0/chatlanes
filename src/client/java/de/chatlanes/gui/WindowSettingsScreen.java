@@ -108,8 +108,8 @@ class WindowSettingsScreen extends BaseSettingsScreen {
 	}
 
 	@Override
-	public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		// Hinweis zum Verschieben (mehrzeilig, bricht automatisch um)
 		int y = this.infoY;
 		for (var line : this.font.split(t("window.move_hint"), this.contentWidth)) {

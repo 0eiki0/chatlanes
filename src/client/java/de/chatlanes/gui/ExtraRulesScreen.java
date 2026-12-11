@@ -187,8 +187,8 @@ class ExtraRulesScreen extends BaseSettingsScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		if (this.tab.extraRulesOrEmpty().isEmpty()) {
 			graphics.text(this.font, t("extra.empty"), this.left, this.rowsTop + 6, LABEL_COLOR);
 		}

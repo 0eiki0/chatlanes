@@ -368,8 +368,8 @@ public class FilterScreen extends BaseSettingsScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		// Angeklickte Nachricht (mit Farben, bei Bedarf gekürzt)
 		graphics.fill(this.left, this.previewY - 2, this.left + this.contentWidth, this.previewY + 10, 0x80000000);
 		FormattedCharSequence preview = this.font.width(this.message.content()) <= this.contentWidth - 6

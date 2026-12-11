@@ -144,8 +144,8 @@ class ServerProfilesScreen extends BaseSettingsScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		graphics.text(this.font, t("profiles.list_header"), this.left, this.listTop - 11, LABEL_COLOR);
 
 		if (this.keys.isEmpty()) {
