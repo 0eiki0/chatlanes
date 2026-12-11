@@ -1,4 +1,4 @@
-# ChatLanes (Fabric, Minecraft 26.3)
+# ChatLanes (Fabric, Minecraft 26.4)
 
 > Früher „Chat Tabs“. Beim ersten Start übernimmt ChatLanes automatisch alle Einstellungen, Server-Profile und den gespeicherten Verlauf. Die alte `chattabs-*.jar` bitte aus dem `mods`-Ordner löschen.
 

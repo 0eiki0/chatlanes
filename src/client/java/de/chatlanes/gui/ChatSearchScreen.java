@@ -187,8 +187,10 @@ public class ChatSearchScreen extends BaseSettingsScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		super.extractRenderState(graphics);
 
 		graphics.fill(this.left, this.listTop - 2, this.left + this.contentWidth, this.listBottom, 0x60000000);
 		int rows = this.visibleRows();

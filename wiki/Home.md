@@ -1,7 +1,7 @@
 # ChatLanes
 
-**ChatLanes** ist eine Fabric-Mod für Minecraft 26.3, die den Chat in **Tabs** und frei verschiebbare **Chatfenster** aufteilt.
-*ChatLanes is a Fabric mod for Minecraft 26.3 that splits the chat into **tabs** and freely movable **chat windows**.*
+**ChatLanes** ist eine Fabric-Mod für Minecraft 26.4, die den Chat in **Tabs** und frei verschiebbare **Chatfenster** aufteilt.
+*ChatLanes is a Fabric mod for Minecraft 26.4 that splits the chat into **tabs** and freely movable **chat windows**.*
 
 ![ChatLanes](images/chat-open-de.png)
 

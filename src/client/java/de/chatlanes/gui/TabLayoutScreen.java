@@ -211,8 +211,10 @@ class TabLayoutScreen extends BaseSettingsScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		super.extractRenderState(graphics);
 		int hoverZone = this.dragging != null ? this.zoneAt(this.dragY) : -1;
 		for (int zone = 0; zone < 2; zone++) {
 			graphics.text(this.font, t(zone == 0 ? "arrange.top" : "arrange.bottom"), this.left, this.zoneTop[zone] - 11, LABEL_COLOR);

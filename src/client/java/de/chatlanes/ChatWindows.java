@@ -209,17 +209,17 @@ public final class ChatWindows {
 			}
 		}
 		trim(window);
-		window.scroll = Mth.clamp(window.scroll, 0, Math.max(0, window.lines.size() - 1));
+		window.scroll = Math.clamp(window.scroll, 0, Math.max(0, window.lines.size() - 1));
 	}
 
 	// ---------------------------------------------------------------- Geometrie
 
 	private static Rect rect(Window window, int screenWidth, int screenHeight) {
 		WindowLayout layout = window.layout();
-		int w = Mth.clamp((int) Math.round(layout.width * screenWidth), Math.min(MIN_WIDTH, screenWidth), screenWidth);
-		int h = Mth.clamp((int) Math.round(layout.height * screenHeight), Math.min(MIN_HEIGHT, screenHeight), screenHeight);
-		int x = Mth.clamp((int) Math.round(layout.x * screenWidth), 0, screenWidth - w);
-		int y = Mth.clamp((int) Math.round(layout.y * screenHeight), 0, screenHeight - h);
+		int w = Math.clamp((int) Math.round(layout.width * screenWidth), Math.min(MIN_WIDTH, screenWidth), screenWidth);
+		int h = Math.clamp((int) Math.round(layout.height * screenHeight), Math.min(MIN_HEIGHT, screenHeight), screenHeight);
+		int x = Math.clamp((int) Math.round(layout.x * screenWidth), 0, screenWidth - w);
+		int y = Math.clamp((int) Math.round(layout.y * screenHeight), 0, screenHeight - h);
 		return new Rect(x, y, w, h);
 	}
 
@@ -258,7 +258,7 @@ public final class ChatWindows {
 	/** Wie der Vanilla-Chat: 10 s sichtbar, dann kurz ausblenden. */
 	private static float vanillaAlpha(GuiMessage.Line line) {
 		int age = Minecraft.getInstance().gui.hud.getGuiTicks() - line.addedTime();
-		double t = Mth.clamp((1.0 - age / 200.0) * 10.0, 0.0, 1.0);
+		double t = Math.clamp((1.0 - age / 200.0) * 10.0, 0.0, 1.0);
 		return (float) (t * t);
 	}
 
@@ -308,7 +308,7 @@ public final class ChatWindows {
 			rebuild(window, font, m.innerWidth());
 		}
 		int maxScroll = Math.max(0, window.lines.size() - m.maxLines());
-		window.scroll = Mth.clamp(window.scroll, 0, maxScroll);
+		window.scroll = Math.clamp(window.scroll, 0, maxScroll);
 		if (!focused) {
 			window.scroll = 0;
 		}
@@ -513,13 +513,13 @@ public final class ChatWindows {
 		int dy = (int) Math.round(mouseY - this.grabY);
 		Rect start = this.grabRect;
 		if (this.dragMode == DragMode.MOVE) {
-			int x = Mth.clamp(start.x() + dx, 0, Math.max(0, screenWidth - start.w()));
-			int y = Mth.clamp(start.y() + dy, 0, Math.max(0, screenHeight - start.h()));
+			int x = Math.clamp(start.x() + dx, 0, Math.max(0, screenWidth - start.w()));
+			int y = Math.clamp(start.y() + dy, 0, Math.max(0, screenHeight - start.h()));
 			layout.x = x / (double) screenWidth;
 			layout.y = y / (double) screenHeight;
 		} else {
-			int w = Mth.clamp(start.w() + dx, MIN_WIDTH, Math.max(MIN_WIDTH, screenWidth - start.x()));
-			int h = Mth.clamp(start.h() + dy, MIN_HEIGHT, Math.max(MIN_HEIGHT, screenHeight - start.y()));
+			int w = Math.clamp(start.w() + dx, MIN_WIDTH, Math.max(MIN_WIDTH, screenWidth - start.x()));
+			int h = Math.clamp(start.h() + dy, MIN_HEIGHT, Math.max(MIN_HEIGHT, screenHeight - start.y()));
 			layout.width = w / (double) screenWidth;
 			layout.height = h / (double) screenHeight;
 			layout.x = start.x() / (double) screenWidth;

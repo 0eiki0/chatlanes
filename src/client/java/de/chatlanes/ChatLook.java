@@ -3,7 +3,6 @@ package de.chatlanes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
-import net.minecraft.util.Mth;
 
 /** Aussehen des Chats: Hintergrundfarbe und sanftes Ein-/Ausblenden. */
 public final class ChatLook {
@@ -57,7 +56,7 @@ public final class ChatLook {
 	}
 
 	private static double smooth(double t) {
-		t = Mth.clamp(t, 0.0, 1.0);
+		t = Math.clamp(t, 0.0, 1.0);
 		return t * t * (3.0 - 2.0 * t);
 	}
 }

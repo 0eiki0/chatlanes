@@ -143,8 +143,8 @@ abstract class BaseSettingsScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		// Titel jedes Mal neu übersetzen, damit ein Sprachwechsel im Menü sofort sichtbar ist
 		// (Minecraft speichert übersetzte Texte sonst zwischen).
 		Component title = this.title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
